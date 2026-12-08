@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "store.h"
+#include "cart.h"
 
 int main()
 {
@@ -57,12 +58,61 @@ int main()
         }
         else if (strcmp(operation, "REPORT") == 0)
         {
-            report(store_head);
+            report();
+        }
+        else if (strcmp(operation, "CART") == 0)
+        {
+            char cid[16];
+            if (sscanf(buf, "CART %15s", cid) == 1)
+            {
+                create_cart(cid);
+                printf("OK CART %s\n",cid);
+            }
+        }
+        else if (strcmp(operation, "ADD") == 0)
+        {
+            char cid[16], pid[16];
+            int qty;
+            if (sscanf(buf, "ADD %15s %15s %d", cid, pid, &qty) == 3)
+            {
+                int check = add_item(cid, pid, qty);
+                if (check == -1)
+                {
+                    printf("ERR NO_CART\n");
+                }
+                else if (check == -2)
+                {
+                    printf("ERR NO_PRODUCT\n");
+                }
+                else
+                {
+                    printf("OK ADD %s %s %d\n", cid, pid, check);
+                }
+            }
+        }
+        else if (strcmp(operation, "CHECKOUT") == 0)
+        {
+            char cid[16],bad_pid[16];
+            if(sscanf(buf,"CHECKOUT %15s",cid)==1)
+            {
+                int check=checkout(cid,bad_pid);
+                if(check==-1)
+                {
+                    printf("ERR NO_CART\n");
+                }
+                else if(check==-2)
+                {
+                    printf("ERR NO_PRICE\n");
+                }
+                else if(check==-3)
+                {
+                    printf("ERR INSUFFICIENT %s\n",bad_pid);
+                }
+            }
         }
         else if (strcmp(operation, "QUIT") == 0)
         {
             free_all();
-            free(store_head);
             printf("BYE\n");
 
             break;

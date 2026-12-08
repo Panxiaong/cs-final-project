@@ -1,0 +1,250 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "store.h"
+
+// 全域變數
+static Product *store_head = NULL;
+static int batch_id = 1;
+static int revenue = 0;
+static int cogs = 0;
+static int gift_cost = 0;
+
+Product *find_product(const char *pid)
+{
+    Product *cur = store_head;
+    while (cur != NULL)
+    {
+        if (strcmp(cur->id, pid) == 0)
+        {
+            return cur;
+        }
+        cur = cur->next;
+    }
+    return NULL;
+}
+
+void add_batch(Product *p, int qty, int cost)
+{
+    Batch *new_batch = (Batch *)malloc(sizeof(Batch));
+    if (new_batch == NULL)
+    {
+        exit(1);
+    }
+    new_batch->batch_id = batch_id;
+    new_batch->qty = qty;
+    new_batch->cost = cost;
+    new_batch->next = NULL;
+
+    batch_id++;
+
+    if (p->tail == NULL)
+    {
+        p->head = new_batch;
+    }
+    else
+    {
+        p->tail->next = new_batch;
+    }
+    p->tail = new_batch;
+}
+Product *create_product(char *pid, char *name)
+{
+    Product *new_product = (Product *)malloc(sizeof(Product));
+    if (new_product == NULL)
+    {
+        exit(1);
+    }
+    strcpy(new_product->id, pid);
+    strcpy(new_product->name, name);
+    new_product->head = new_product->tail = NULL;
+    new_product->next = NULL;
+    new_product->price = -1;
+
+    Product *prev = NULL;
+    Product *cur = store_head;
+
+    while (cur != NULL && strcmp(new_product->id, cur->id) > 0)
+    {
+        prev = cur;
+        cur = cur->next;
+    }
+    new_product->next = cur;
+    if (prev == NULL)
+    {
+        store_head = new_product;
+    }
+    else
+    {
+        prev->next = new_product;
+    }
+
+    return new_product;
+}
+int import_file(const char *file_name)
+{
+    FILE *fin = fopen(file_name, "r");
+    if (fin == NULL)
+    {
+        return -1;
+    }
+
+    int count = 0;
+    char buf[256];
+    while (fgets(buf, sizeof(buf), fin) != NULL)
+    {
+        buf[strcspn(buf, "\r\n")] = '\0';
+
+        char *p1 = strstr(buf, "###");
+        char *p2 = strstr(buf, "@@@");
+        char *p3 = strstr(buf, "&&&");
+
+        int len;
+
+        char pid[16];
+        len = p1 - buf;
+        memcpy(pid, buf, len);
+        pid[len] = '\0';
+
+        char name[32];
+        len = p2 - p1 - 3;
+        memcpy(name, p1 + 3, len);
+        name[len] = '\0';
+
+        int qty = atoi(p2 + 3);
+        int cost = atoi(p3 + 3);
+
+        Product *p = find_product(pid);
+
+        if (p == NULL)
+        {
+            p = create_product(pid, name);
+        }
+        add_batch(p, qty, cost);
+
+        count++;
+    }
+    fclose(fin);
+
+    return count;
+}
+
+int price_product(const char *pid, int price)
+{
+    Product *temp = find_product(pid);
+    if (temp != NULL)
+    {
+        temp->price = price;
+
+        printf("OK PRICE %s %d\n", pid, price);
+
+        return 1;
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+int product_stock(Product *p)
+{
+    int stock = 0;
+    Batch *cur = p->head;
+    while (cur != NULL)
+    {
+        stock += cur->qty;
+        cur = cur->next;
+    }
+    return stock;
+}
+int query_product(const char *pid)
+{
+    Product *temp = find_product(pid);
+    int stock=product_stock(temp);
+    
+    if (temp != NULL)
+    {
+        // count the stat of product
+        printf("QUERY %s %s price=", temp->id, temp->name);
+        if (temp->price == -1)
+        {
+            printf("none ");
+        }
+        else
+        {
+            printf("%d ", temp->price);
+        }
+        printf("stock=%d\n", stock);
+
+        // print the detail batches of product
+        Batch *cur = temp->head;
+        while (cur != NULL)
+        {
+            printf("  #%d qty=%d cost=%d\n", cur->batch_id, cur->qty, cur->cost);
+            cur = cur->next;
+        }
+
+        return 1;
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+void report()
+{
+    Product *cur = store_head;
+    printf("REPORT\n");
+
+    while (cur != NULL)
+    {
+        int stock = 0, value = 0;
+        Batch *bat_cur = cur->head;
+
+        while (bat_cur != NULL)
+        {
+            stock += bat_cur->qty;
+            value += bat_cur->qty * bat_cur->cost;
+
+            bat_cur = bat_cur->next;
+        }
+
+        if (stock > 0)
+        {
+            printf("  %s stock=%d value=%d\n", cur->id, stock, value);
+        }
+
+        cur = cur->next;
+    }
+
+    printf("REVENUE %d\nCOGS %d\nGIFTCOST %d\nPROFIT %d\n", revenue, cogs, gift_cost, revenue - cogs - gift_cost);
+}
+
+void free_all()
+{
+    while (store_head != NULL) // free all mem
+    {
+        Product *next_product = store_head->next; // remember the next product
+
+        while (store_head->head != NULL) // free batches of this product
+        {
+            Batch *cur_batch = store_head->head;
+            if (cur_batch == NULL) // no batch
+            {
+                continue;
+            }
+
+            store_head->head = cur_batch->next; // prepare to free this batch so head to next
+            if (store_head->head == NULL)       // last batch
+            {
+                store_head->tail = NULL;
+            }
+            free(cur_batch);
+        }
+
+        free(store_head); // free product after free all its batch
+        store_head = next_product;
+    }
+}
