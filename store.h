@@ -28,9 +28,11 @@ typedef struct Product
 
 // store.c函式
 Product *find_product(const char *pid);
-void add_batch(Product *p, int qty, int cost);
+void add_batch(Product *p, int qty, int cost,int id_of_batch);
 Product *create_product(char *pid, char *name);
 int import_file(const char *file_name);
+int save_file(const char *filename);
+int load_file(const char *filename);
 int price_product(const char *pid, int price);
 int product_stock(Product *p);
 int query_product(const char *pid);
@@ -40,7 +42,6 @@ void add_total(int total, int cost, int gift_cost);
 void set_promo(char *A, int N, char *B, int P);
 void get_promo(char *A, int *N, char *B, int *P, int *flag);
 Product *pick_gift(void);
-int save_file(const char *filename);
 void free_all();
 
 #endif

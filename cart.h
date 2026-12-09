@@ -23,5 +23,7 @@ Cart *create_cart(char *cid);
 Cart *find_cart(char *cid);
 int add_item(char *cid, char *pid, int qty);
 int checkout(char *cid, char *bad_pid);
+void close_cart(Cart *c);
+void close_all_carts(void);
 
 #endif

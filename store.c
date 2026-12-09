@@ -34,19 +34,17 @@ Product *find_product(const char *pid)
     return NULL;
 }
 
-void add_batch(Product *p, int qty, int cost)
+void add_batch(Product *p, int qty, int cost, int id_of_batch)
 {
     Batch *new_batch = (Batch *)malloc(sizeof(Batch));
     if (new_batch == NULL)
     {
         exit(1);
     }
-    new_batch->batch_id = batch_id;
+    new_batch->batch_id = id_of_batch;
     new_batch->qty = qty;
     new_batch->cost = cost;
     new_batch->next = NULL;
-
-    batch_id++;
 
     if (p->tail == NULL)
     {
@@ -132,13 +130,162 @@ int import_file(const char *file_name)
         {
             p = create_product(pid, name);
         }
-        add_batch(p, qty, cost);
+        add_batch(p, qty, cost, batch_id);
+        batch_id++;
 
         count++;
     }
     fclose(fin);
 
     return count;
+}
+
+int save_file(const char *filename)
+{
+    FILE *fout = fopen(filename, "w");
+    if (fout == NULL)
+    {
+        return -1; // ERR FILE_OPEN
+    }
+
+    // BATCH_ID
+    fprintf(fout, "NEXT_BATCH %d\n", batch_id);
+
+    // PRODUCT_LIST
+    Product *cur = store_head;
+
+    int product_count = 0;
+    while (cur != NULL)
+    {
+        product_count++;
+        cur = cur->next;
+    }
+    fprintf(fout, "PRODUCTS %d\n", product_count);
+
+    cur = store_head;
+    while (cur != NULL)
+    {
+        fprintf(fout, "%s %d\n", cur->id, cur->price);
+        fprintf(fout, "%s\n", cur->name);
+
+        cur = cur->next;
+    }
+
+    // PROMOTION
+    if (s_promo_flag == 1)
+    {
+        fprintf(fout, "PROMO 1\n");
+        fprintf(fout, "%s %d %s %d\n", s_require_product, s_least_qty, s_promo_product, s_discount);
+    }
+    else
+    {
+        fprintf(fout, "PROMO 0\n");
+    }
+
+    // REPORT OVERALL STATUS
+    fprintf(fout, "TOTALS %d %d %d\n", revenue, cogs, gift_cost);
+
+    // BATCHES LIST
+    int batch_count = 0;
+    cur = store_head;
+    while (cur != NULL)
+    {
+        Batch *b_cur = cur->head;
+        while (b_cur != NULL)
+        {
+            batch_count++;
+            b_cur = b_cur->next;
+        }
+        cur = cur->next;
+    }
+    fprintf(fout, "BATCHES %d\n", batch_count);
+
+    cur = store_head;
+    while (cur != NULL)
+    {
+        Batch *b_cur = cur->head;
+        while (b_cur != NULL)
+        {
+            fprintf(fout, "%s %d %d %d\n", cur->id, b_cur->batch_id, b_cur->qty, b_cur->cost);
+            b_cur = b_cur->next;
+        }
+        cur = cur->next;
+    }
+
+    fclose(fout);
+
+    return 0;
+}
+
+int load_file(const char *filename)
+{
+    FILE *fin = fopen(filename, "r");
+    if (fin == NULL)
+    {
+        return -1; // ERR FILE_OPEN
+    }
+
+    free_all();
+
+    char buf[256];
+
+    // BATCH_ID
+    fgets(buf, sizeof(buf), fin);
+    sscanf(buf, "NEXT_BATCH %d", &batch_id);
+
+    // LOAD PRODUCTS
+    int product_qty;
+    fgets(buf, sizeof(buf), fin);
+    sscanf(buf, "PRODUCTS %d", &product_qty);
+
+    for (int i = 0; i < product_qty; i++)
+    {
+        char L_pid[16], L_name[32];
+        int L_price;
+
+        fgets(buf, sizeof(buf), fin);
+        sscanf(buf, "%15s %d", L_pid, &L_price);
+        fgets(buf, sizeof(buf), fin);
+        buf[strcspn(buf, "\r\n")] = '\0';
+        strcpy(L_name, buf);
+
+        create_product(L_pid, L_name);
+        find_product(L_pid)->price = L_price;
+    }
+
+    // PROMOTION
+    fgets(buf, sizeof(buf), fin);
+    sscanf(buf, "PROMO %d", &s_promo_flag);
+    s_promo_flag = 0;
+    if (s_promo_flag == 1)
+    {
+        fgets(buf, sizeof(buf), fin);
+        sscanf(buf, "%15s %d %15s %d", s_require_product, &s_least_qty, s_promo_product, &s_discount);
+    }
+
+    // LOAD OVERALL STATUS
+    fgets(buf, sizeof(buf), fin);
+    sscanf(buf, "TOTALS %d %d %d", &revenue, &cogs, &gift_cost);
+
+    // LOAD BATCHES
+    int batches_qty;
+    char L_pid[16];
+    fgets(buf, sizeof(buf), fin);
+    sscanf(buf, "BATCHES %d", &batches_qty);
+
+    for (int i = 0; i < batches_qty; i++)
+    {
+        int L_batch_qty, L_batch_cost, L_batch_id;
+
+        fgets(buf, sizeof(buf), fin);
+        sscanf(buf, "%15s %d %d %d", L_pid, &L_batch_id, &L_batch_qty, &L_batch_cost);
+
+        add_batch(find_product(L_pid), L_batch_qty, L_batch_cost, L_batch_id);
+    }
+
+    fclose(fin);
+
+    return 0;
 }
 
 int price_product(const char *pid, int price)
@@ -326,83 +473,6 @@ Product *pick_gift(void)
     return chosen_gift;
 }
 
-int save_file(const char *filename)
-{
-    FILE *fout = fopen(filename, "w");
-    if (fout == NULL)
-    {
-        return -1; // ERR FILE_OPEN
-    }
-
-    // BATCH_ID
-    fprintf(fout, "NEXT_BATCH %d\n", batch_id);
-
-    // PRODUCT_LIST
-    Product *cur = store_head;
-
-    int product_count = 0;
-    while (cur != NULL)
-    {
-        product_count++;
-        cur = cur->next;
-    }
-    fprintf(fout, "PRODUCTS %d\n", product_count);
-
-    cur = store_head;
-    while (cur != NULL)
-    {
-        fprintf(fout, "%s %d\n", cur->id, cur->price);
-        fprintf(fout, "%s\n", cur->name);
-
-        cur = cur->next;
-    }
-
-    // PROMOTION
-    if (s_promo_flag == 1)
-    {
-        fprintf(fout, "PROMO 1\n");
-        fprintf(fout, "%s %d %s %d\n", s_require_product, s_least_qty, s_promo_product, s_discount);
-    }
-    else
-    {
-        fprintf(fout, "PROMO 0\n");
-    }
-
-    // REPORT OVERALL STATUS
-    fprintf(fout, "TOTALS %d %d %d\n", revenue, cogs, gift_cost);
-
-    // BATCHES LIST
-    int batch_count = 0;
-    cur = store_head;
-    while (cur != NULL)
-    {
-        Batch *b_cur = cur->head;
-        while (b_cur != NULL)
-        {
-            batch_count++;
-            b_cur = b_cur->next;
-        }
-        cur = cur->next;
-    }
-    fprintf(fout, "BATCHES %d\n", batch_count);
-
-    cur = store_head;
-    while (cur != NULL)
-    {
-        Batch *b_cur = cur->head;
-        while (b_cur != NULL)
-        {
-            fprintf(fout, "%s %d %d %d\n", cur->id, b_cur->batch_id, b_cur->qty, b_cur->cost);
-            b_cur = b_cur->next;
-        }
-        cur = cur->next;
-    }
-
-    fclose(fout);
-
-    return 0;
-}
-
 void free_all()
 {
     while (store_head != NULL) // free all mem
@@ -428,4 +498,6 @@ void free_all()
         free(store_head); // free product after free all its batch
         store_head = next_product;
     }
+
+    store_head = NULL;
 }

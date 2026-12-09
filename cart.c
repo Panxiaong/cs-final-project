@@ -122,6 +122,14 @@ void close_cart(Cart *c)
     }
 }
 
+void close_all_carts(void)
+{
+    while (cart_head != NULL)
+    {
+        close_cart(cart_head);
+    }
+}
+
 int checkout(char *cid, char *bad_pid)
 {
     Cart *this_cart = find_cart(cid);

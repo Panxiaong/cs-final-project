@@ -47,6 +47,23 @@ int main()
                 }
             }
         }
+        else if (strcmp(operation, "LOAD") == 0)
+        {
+            char file[130];
+            if (sscanf(buf, "LOAD %129s", file) == 1)
+            {
+                int check = load_file(file);
+                if (check == -1)
+                {
+                    printf("ERR FILE_OPEN\n");
+                }
+                else
+                {
+                    close_all_carts();
+                    printf("OK LOAD\n");
+                }
+            }
+        }
         else if (strcmp(operation, "QUERY") == 0)
         {
             char pid[16];
