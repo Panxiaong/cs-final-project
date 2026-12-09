@@ -90,6 +90,17 @@ int main()
                 }
             }
         }
+        else if (strcmp(operation, "PROMO") == 0)
+        {
+            char required_product[16], prom_product[16];
+            int least_qty, discount;
+            if (sscanf(buf,"PROMO %15s %d %15s %d", required_product, &least_qty, prom_product, &discount) == 4)
+            {
+                set_promo(required_product, least_qty, prom_product, discount);
+
+                printf("OK PROMO\n");
+            }
+        }
         else if (strcmp(operation, "CHECKOUT") == 0)
         {
             char cid[16], bad_pid[16];

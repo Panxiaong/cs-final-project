@@ -5,11 +5,20 @@
 #include "store.h"
 
 // 全域變數
+
+// for product
 static Product *store_head = NULL;
 static int batch_id = 1;
+// for report
 static int revenue = 0;
 static int cogs = 0;
 static int gift_cost = 0;
+// for promotion
+static char s_require_product[15];
+static int s_least_qty;
+static char s_promo_product[15];
+static int s_discount;
+static int s_promo_flag = 0;
 
 Product *find_product(const char *pid)
 {
@@ -49,6 +58,7 @@ void add_batch(Product *p, int qty, int cost)
     }
     p->tail = new_batch;
 }
+
 Product *create_product(char *pid, char *name)
 {
     Product *new_product = (Product *)malloc(sizeof(Product));
@@ -82,6 +92,7 @@ Product *create_product(char *pid, char *name)
 
     return new_product;
 }
+
 int import_file(const char *file_name)
 {
     FILE *fin = fopen(file_name, "r");
@@ -158,6 +169,7 @@ int product_stock(Product *p)
     }
     return stock;
 }
+
 int query_product(const char *pid)
 {
     Product *temp = find_product(pid);
@@ -262,6 +274,32 @@ void add_total(int total, int cost, int cost_of_gift)
     revenue += total;
     cogs += cost;
     gift_cost += cost_of_gift;
+}
+
+void set_promo(char *A, int N, char *B, int P)
+{
+    strcpy(s_require_product, A);
+    s_least_qty = N;
+    strcpy(s_promo_product, B);
+    s_discount = P;
+
+    s_promo_flag = 1;
+}
+
+void get_promo(char *A, int *N, char *B, int *P, int *flag)
+{
+    if (s_promo_flag == 1)
+    {
+        strcpy(A, s_require_product);
+        *N = s_least_qty;
+        strcpy(B, s_promo_product);
+        *P = s_discount;
+        *flag = 1;
+    }
+    else
+    {
+        *flag = 0;
+    }
 }
 
 void free_all()

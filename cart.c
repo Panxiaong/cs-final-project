@@ -150,15 +150,41 @@ int checkout(char *cid, char *bad_pid)
         check_stock = check_stock->next;
     }
 
-    // sucess->print receipt
+    // legal cart->printing receipt
     printf("RECEIPT %s\n", cid);
     CartItem *final_checkout = this_cart->head;
     int total = 0, cost = 0;
-    int discount = 100; // need modify
 
+    // check if promotion is success
+    char required_product[16], promo_product[16];
+    int least_qty, promo_discount, promo_flag, promo_success = 0;
+    get_promo(required_product, &least_qty, promo_product, &promo_discount, &promo_flag);
+    if (promo_flag == 1)
+    {
+        while (final_checkout != NULL)
+        {
+            if (strcmp(final_checkout->id, required_product) == 0 && final_checkout->qty >= least_qty)
+            {
+                promo_success = 1;
+            }
+            final_checkout = final_checkout->next;
+        }
+        final_checkout = this_cart->head;
+    }
+
+    // start counting
+    int discount;
     while (final_checkout != NULL)
     {
         Product *p = find_product(final_checkout->id);
+        if (promo_success == 1 && strcmp(final_checkout->id, promo_product) == 0)
+        {
+            discount = promo_discount;
+        }
+        else
+        {
+            discount = 100;
+        }
         int sub_total = (final_checkout->qty * p->price * discount + 50) / 100;
 
         printf("  %s x%d @%d ", final_checkout->id, final_checkout->qty, p->price);

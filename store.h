@@ -37,6 +37,8 @@ int query_product(const char *pid);
 void report();
 int take_fifo(Product *p, int needed_qty);
 void add_total(int total, int cost, int gift_cost);
+void set_promo(char *A, int N, char *B, int P);
+void get_promo(char *A, int *N, char *B, int *P, int *flag);
 void free_all();
 
 #endif
