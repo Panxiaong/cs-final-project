@@ -172,7 +172,7 @@ int checkout(char *cid, char *bad_pid)
         final_checkout = this_cart->head;
     }
 
-    // start counting
+    // start counting and dealing the product
     int discount;
     while (final_checkout != NULL)
     {
@@ -203,8 +203,43 @@ int checkout(char *cid, char *bad_pid)
         final_checkout = final_checkout->next;
     }
 
-    add_total(total, cost, 0); // need modify
-    printf("TOTAL %d\nCOST %d\nGIFT none\nPROFIT %d\n", total, cost, total - cost);
+    printf("TOTAL %d\nCOST %d\n", total, cost);
+
+    // dealing gift
+    int gift_to_give = total / 1000, gift_cost = 0, given_check = 0;
+
+    if (gift_to_give == 0)
+    {
+        printf("GIFT none\n");
+    }
+    while (gift_to_give > 0)
+    {
+        Product *gift = pick_gift();
+        if (gift == NULL)
+        {
+            if (given_check == 0)
+            {
+                printf("GIFT none\n");
+            }
+            break;
+        }
+        else
+        {
+            int unit_cost = take_fifo(gift, 1);
+            gift_cost += unit_cost;
+            printf("GIFT %s @%d\n", gift->id, unit_cost);
+            given_check = 1;
+
+            gift_to_give--;
+        }
+    }
+    if (gift_to_give > 0)
+    {
+        printf("GIFT_SHORT %d\n", gift_to_give);
+    }
+
+    add_total(total, cost, gift_cost);
+    printf("PROFIT %d\n", total - cost - gift_cost);
 
     close_cart(this_cart);
 

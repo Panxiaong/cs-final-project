@@ -302,6 +302,30 @@ void get_promo(char *A, int *N, char *B, int *P, int *flag)
     }
 }
 
+Product *pick_gift(void)
+{
+    Product *cur = store_head;
+    Product *chosen_gift = NULL;
+
+    while (cur != NULL)
+    {
+        if (cur->price != -1 && cur->head != NULL)
+        {
+            if (chosen_gift == NULL)
+            {
+                chosen_gift = cur;
+            }
+            else if ((cur->price - cur->head->cost) < (chosen_gift->price - chosen_gift->head->cost))
+            {
+                chosen_gift = cur;
+            }
+        }
+        cur = cur->next;
+    }
+
+    return chosen_gift;
+}
+
 void free_all()
 {
     while (store_head != NULL) // free all mem
