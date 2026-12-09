@@ -40,6 +40,7 @@ void add_total(int total, int cost, int gift_cost);
 void set_promo(char *A, int N, char *B, int P);
 void get_promo(char *A, int *N, char *B, int *P, int *flag);
 Product *pick_gift(void);
+int save_file(const char *filename);
 void free_all();
 
 #endif

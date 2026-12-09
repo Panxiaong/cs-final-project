@@ -31,6 +31,22 @@ int main()
                 }
             }
         }
+        else if (strcmp(operation, "SAVE") == 0)
+        {
+            char file[130];
+            if (sscanf(buf, "SAVE %129s", file) == 1)
+            {
+                int check = save_file(file);
+                if (check == -1)
+                {
+                    printf("ERR FILE_OPEN\n");
+                }
+                else
+                {
+                    printf("OK SAVE\n");
+                }
+            }
+        }
         else if (strcmp(operation, "QUERY") == 0)
         {
             char pid[16];

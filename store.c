@@ -326,6 +326,83 @@ Product *pick_gift(void)
     return chosen_gift;
 }
 
+int save_file(const char *filename)
+{
+    FILE *fout = fopen(filename, "w");
+    if (fout == NULL)
+    {
+        return -1; // ERR FILE_OPEN
+    }
+
+    // BATCH_ID
+    fprintf(fout, "NEXT_BATCH %d\n", batch_id);
+
+    // PRODUCT_LIST
+    Product *cur = store_head;
+
+    int product_count = 0;
+    while (cur != NULL)
+    {
+        product_count++;
+        cur = cur->next;
+    }
+    fprintf(fout, "PRODUCTS %d\n", product_count);
+
+    cur = store_head;
+    while (cur != NULL)
+    {
+        fprintf(fout, "%s %d\n", cur->id, cur->price);
+        fprintf(fout, "%s\n", cur->name);
+
+        cur = cur->next;
+    }
+
+    // PROMOTION
+    if (s_promo_flag == 1)
+    {
+        fprintf(fout, "PROMO 1\n");
+        fprintf(fout, "%s %d %s %d\n", s_require_product, s_least_qty, s_promo_product, s_discount);
+    }
+    else
+    {
+        fprintf(fout, "PROMO 0\n");
+    }
+
+    // REPORT OVERALL STATUS
+    fprintf(fout, "TOTALS %d %d %d\n", revenue, cogs, gift_cost);
+
+    // BATCHES LIST
+    int batch_count = 0;
+    cur = store_head;
+    while (cur != NULL)
+    {
+        Batch *b_cur = cur->head;
+        while (b_cur != NULL)
+        {
+            batch_count++;
+            b_cur = b_cur->next;
+        }
+        cur = cur->next;
+    }
+    fprintf(fout, "BATCHES %d\n", batch_count);
+
+    cur = store_head;
+    while (cur != NULL)
+    {
+        Batch *b_cur = cur->head;
+        while (b_cur != NULL)
+        {
+            fprintf(fout, "%s %d %d %d\n", cur->id, b_cur->batch_id, b_cur->qty, b_cur->cost);
+            b_cur = b_cur->next;
+        }
+        cur = cur->next;
+    }
+
+    fclose(fout);
+
+    return 0;
+}
+
 void free_all()
 {
     while (store_head != NULL) // free all mem
