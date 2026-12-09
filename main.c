@@ -37,7 +37,7 @@ int main()
             if (sscanf(buf, "QUERY %15s", pid) == 1)
             {
                 int check = query_product(pid);
-                if (check == 0)
+                if (check == 1)
                 {
                     printf("ERR NO_PRODUCT\n");
                 }
@@ -66,7 +66,7 @@ int main()
             if (sscanf(buf, "CART %15s", cid) == 1)
             {
                 create_cart(cid);
-                printf("OK CART %s\n",cid);
+                printf("OK CART %s\n", cid);
             }
         }
         else if (strcmp(operation, "ADD") == 0)
@@ -92,21 +92,21 @@ int main()
         }
         else if (strcmp(operation, "CHECKOUT") == 0)
         {
-            char cid[16],bad_pid[16];
-            if(sscanf(buf,"CHECKOUT %15s",cid)==1)
+            char cid[16], bad_pid[16];
+            if (sscanf(buf, "CHECKOUT %15s", cid) == 1)
             {
-                int check=checkout(cid,bad_pid);
-                if(check==-1)
+                int check = checkout(cid, bad_pid);
+                if (check == -1)
                 {
                     printf("ERR NO_CART\n");
                 }
-                else if(check==-2)
+                else if (check == -2)
                 {
                     printf("ERR NO_PRICE\n");
                 }
-                else if(check==-3)
+                else if (check == -3)
                 {
-                    printf("ERR INSUFFICIENT %s\n",bad_pid);
+                    printf("ERR INSUFFICIENT %s\n", bad_pid);
                 }
             }
         }

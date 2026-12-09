@@ -161,8 +161,8 @@ int product_stock(Product *p)
 int query_product(const char *pid)
 {
     Product *temp = find_product(pid);
-    int stock=product_stock(temp);
-    
+    int stock = product_stock(temp);
+
     if (temp != NULL)
     {
         // count the stat of product
@@ -185,11 +185,11 @@ int query_product(const char *pid)
             cur = cur->next;
         }
 
-        return 1;
+        return 0;
     }
     else
     {
-        return 0;
+        return 1;
     }
 }
 
@@ -220,6 +220,48 @@ void report()
     }
 
     printf("REVENUE %d\nCOGS %d\nGIFTCOST %d\nPROFIT %d\n", revenue, cogs, gift_cost, revenue - cogs - gift_cost);
+}
+
+int take_fifo(Product *p, int needed_qty)
+{
+    int total_cost = 0;
+    while (needed_qty > 0)
+    {
+        if (p->head->qty > needed_qty)
+        {
+            p->head->qty -= needed_qty;
+            total_cost += needed_qty * p->head->cost;
+
+            break;
+        }
+        else
+        {
+            total_cost += p->head->qty * p->head->cost;
+            needed_qty -= p->head->qty;
+
+            Batch *b = p->head;
+            p->head = b->next;
+            if (p->head == NULL)
+            {
+                p->tail = NULL;
+            }
+            free(b);
+
+            if (needed_qty == 0)
+            {
+                break;
+            }
+        }
+    }
+
+    return total_cost;
+}
+
+void add_total(int total, int cost, int cost_of_gift)
+{
+    revenue += total;
+    cogs += cost;
+    gift_cost += cost_of_gift;
 }
 
 void free_all()

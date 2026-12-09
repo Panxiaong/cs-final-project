@@ -35,6 +35,8 @@ int price_product(const char *pid, int price);
 int product_stock(Product *p);
 int query_product(const char *pid);
 void report();
+int take_fifo(Product *p, int needed_qty);
+void add_total(int total, int cost, int gift_cost);
 void free_all();
 
 #endif

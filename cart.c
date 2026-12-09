@@ -99,7 +99,6 @@ int add_item(char *cid, char *pid, int qty)
 
 void close_cart(Cart *c)
 {
-
     while (c->head != NULL)
     {
         CartItem *cur_item = c->head;
@@ -128,8 +127,6 @@ int checkout(char *cid, char *bad_pid)
     Cart *this_cart = find_cart(cid);
     if (this_cart == NULL)
     {
-        close_cart(this_cart);
-
         return -1; // ERR NO_CART
     }
     // check if items in cart are sufficient
@@ -152,6 +149,38 @@ int checkout(char *cid, char *bad_pid)
         }
         check_stock = check_stock->next;
     }
+
+    // sucess->print receipt
+    printf("RECEIPT %s\n", cid);
+    CartItem *final_checkout = this_cart->head;
+    int total = 0, cost = 0;
+    int discount = 100; // need modify
+
+    while (final_checkout != NULL)
+    {
+        Product *p = find_product(final_checkout->id);
+        int sub_total = (final_checkout->qty * p->price * discount + 50) / 100;
+
+        printf("  %s x%d @%d ", final_checkout->id, final_checkout->qty, p->price);
+        if (discount == 100)
+        {
+            printf("= %d\n", sub_total);
+        }
+        else
+        {
+            printf("*%d%% = %d\n", discount, sub_total);
+        }
+
+        total += sub_total;
+        cost += take_fifo(p, final_checkout->qty);
+
+        final_checkout = final_checkout->next;
+    }
+
+    add_total(total, cost, 0); // need modify
+    printf("TOTAL %d\nCOST %d\nGIFT none\nPROFIT %d\n", total, cost, total - cost);
+
+    close_cart(this_cart);
 
     return 0;
 }
