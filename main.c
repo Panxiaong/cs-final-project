@@ -1,11 +1,10 @@
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "store.h"
 #include "cart.h"
 
-int main()
+int main(void)
 {
     char buf[256], operation[20];
     while (fgets(buf, sizeof(buf), stdin) != NULL)
@@ -70,7 +69,7 @@ int main()
             if (sscanf(buf, "QUERY %15s", pid) == 1)
             {
                 int check = query_product(pid);
-                if (check == 1)
+                if (check == 0)
                 {
                     printf("ERR NO_PRODUCT\n");
                 }
@@ -127,7 +126,7 @@ int main()
         {
             char required_product[16], prom_product[16];
             int least_qty, discount;
-            if (sscanf(buf,"PROMO %15s %d %15s %d", required_product, &least_qty, prom_product, &discount) == 4)
+            if (sscanf(buf, "PROMO %15s %d %15s %d", required_product, &least_qty, prom_product, &discount) == 4)
             {
                 set_promo(required_product, least_qty, prom_product, discount);
 
@@ -157,6 +156,7 @@ int main()
         else if (strcmp(operation, "QUIT") == 0)
         {
             free_all();
+            close_all_carts();
             printf("BYE\n");
 
             break;

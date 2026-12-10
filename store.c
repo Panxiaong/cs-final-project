@@ -14,9 +14,9 @@ static int revenue = 0;
 static int cogs = 0;
 static int gift_cost = 0;
 // for promotion
-static char s_require_product[15];
+static char s_require_product[16];
 static int s_least_qty;
-static char s_promo_product[15];
+static char s_promo_product[16];
 static int s_discount;
 static int s_promo_flag = 0;
 
@@ -255,8 +255,8 @@ int load_file(const char *filename)
 
     // PROMOTION
     fgets(buf, sizeof(buf), fin);
-    sscanf(buf, "PROMO %d", &s_promo_flag);
     s_promo_flag = 0;
+    sscanf(buf, "PROMO %d", &s_promo_flag);
     if (s_promo_flag == 1)
     {
         fgets(buf, sizeof(buf), fin);
@@ -320,10 +320,10 @@ int product_stock(Product *p)
 int query_product(const char *pid)
 {
     Product *temp = find_product(pid);
-    int stock = product_stock(temp);
 
     if (temp != NULL)
     {
+        int stock = product_stock(temp);
         // count the stat of product
         printf("QUERY %s %s price=", temp->id, temp->name);
         if (temp->price == -1)
@@ -344,15 +344,15 @@ int query_product(const char *pid)
             cur = cur->next;
         }
 
-        return 0;
+        return 1;
     }
     else
     {
-        return 1;
+        return 0;
     }
 }
 
-void report()
+void report(void)
 {
     Product *cur = store_head;
     printf("REPORT\n");
@@ -473,7 +473,7 @@ Product *pick_gift(void)
     return chosen_gift;
 }
 
-void free_all()
+void free_all(void)
 {
     while (store_head != NULL) // free all mem
     {
@@ -482,11 +482,6 @@ void free_all()
         while (store_head->head != NULL) // free batches of this product
         {
             Batch *cur_batch = store_head->head;
-            if (cur_batch == NULL) // no batch
-            {
-                continue;
-            }
-
             store_head->head = cur_batch->next; // prepare to free this batch so head to next
             if (store_head->head == NULL)       // last batch
             {
